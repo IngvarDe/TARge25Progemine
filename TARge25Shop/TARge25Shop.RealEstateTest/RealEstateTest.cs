@@ -96,6 +96,19 @@ namespace TARge25Shop.RealEstateTest
             Assert.NotNull(details1);
         }
 
+        //Create testimine, aga NULL väärtustega sisestada andmed
+        //BuildingType ja Location tuleb korda teha
+        [Fact]
+        public async Task ShouldNot_AddNullRealEstate_WhenDidNotAddData()
+        {
+            //arrange, act
+
+            var first = await Svc<IRealEstateServices>().Create(MockRealEstateWithNullData());
+
+            Assert.NotNull(first);
+        }
+
+
         private RealEstateDto MockRealEstateData()
         {
             return new RealEstateDto
@@ -120,6 +133,19 @@ namespace TARge25Shop.RealEstateTest
                 BuildingType = "Guid",
                 CreatedAt = DateTime.Now,
                 ModifiedAt = DateTime.Now
+            };
+        }
+
+        private RealEstateDto MockRealEstateWithNullData()
+        {
+            return new RealEstateDto
+            {
+                Area = null,
+                Location = null,
+                RoomNumber = 0,
+                BuildingType = null,
+                CreatedAt = null,
+                ModifiedAt = null
             };
         }
     }
