@@ -1,5 +1,8 @@
-﻿using TARge25Shop.Core.Dto;
+﻿using Microsoft.EntityFrameworkCore;
+using TARge25Shop.Core.Domain;
+using TARge25Shop.Core.Dto;
 using TARge25Shop.Core.ServiceInterface;
+using TARge25Shop.Data;
 
 namespace TARge25Shop.RealEstateTest
 {
@@ -103,9 +106,85 @@ namespace TARge25Shop.RealEstateTest
         {
             //arrange, act
 
-            var first = await Svc<IRealEstateServices>().Create(MockRealEstateWithNullData());
+            var first = MockRealEstateWithNullData();
 
-            Assert.NotNull(first);
+            await Assert.ThrowsAsync<DbUpdateException>( () => Svc<IRealEstateServices>().Create(first));
+        }
+
+        [Fact]
+        public async Task Should_AddValidRealEstate_WhendataTypeIsValid()
+        {
+            //arrange
+            var dto = MockRealEstateData();
+
+            //act
+            var result = await Svc<IRealEstateServices>().Create(dto);
+            //IsType kasutada RoomNumber, Location ja CreatedAt
+
+            //assert
+            Assert.IsType<int>(result.RoomNumber);
+            Assert.IsType<string>(result.Location);
+            Assert.IsType<DateTime>(result.CreatedAt);
+        }
+
+        [Fact]
+        public async Task Should_DeleteRelatedImages_WhenDeleteRealEstate()
+        {
+            //arrange
+            var dto = MockRealEstateData();
+            var created = await Svc<IRealEstateServices>().Create(dto);
+
+            //lisate ankeedi DB ja alles siis lisanduvad pildid ankeedile juurde
+            var db = Svc<TARge25ShopContext>();
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = created.Id,
+                ImageTitle = "kitchen.jpg",
+                ImageData = new byte[] { 1, 2, 3 }
+            });
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = created.Id,
+                ImageTitle = "livingroom.jpg",
+                ImageData = new byte[] { 1, 2, 3 }
+            });
+            await db.SaveChangesAsync();
+
+            //act
+            //kustutame ankeedi koos piltidega ära
+            await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+
+            //Assert kontrollib, kas see on ära kustutatud
+            var leftovers = db.FileToDatabases.Where(x => x.RealEstateId == (Guid)created.Id).ToList();
+
+            Assert.Empty(leftovers);
+        }
+
+        [Theory]
+        [InlineData(55.0, 2, "Tallinn", "Appartment")]
+        [InlineData(120.0, 2, "Tartu", "House")]
+        public async Task Should_CreateRealEstate_WithProvidevalues(double area, int roomNumber, string location, string buildingType)
+        {
+            //arrange
+            var dto = new RealEstateDto
+            {
+                Area = area,
+                RoomNumber = roomNumber,
+                Location = location,
+                BuildingType = buildingType
+            };
+
+            //act
+            var result = await Svc<IRealEstateServices>().Create(dto);
+
+            //assert
+            Assert.NotNull(result);
+            Assert.Equal(area, result.Area);
+            Assert.Equal(roomNumber, result.RoomNumber);
+            Assert.Equal(buildingType, result.BuildingType);
+            Assert.InRange(result.RoomNumber, 1, 20);
         }
 
 
@@ -144,8 +223,8 @@ namespace TARge25Shop.RealEstateTest
                 Location = null,
                 RoomNumber = 0,
                 BuildingType = null,
-                CreatedAt = null,
-                ModifiedAt = null
+                CreatedAt = DateTime.MinValue,
+                ModifiedAt = DateTime.MinValue
             };
         }
     }
