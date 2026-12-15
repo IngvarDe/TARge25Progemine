@@ -9,6 +9,8 @@ using TARge25Shop.Models.RealEstate;
 namespace TARge25Shop.Controllers
 {
     [Authorize]
+    //Kui soovid ainult teatud rolliga isikutele ligipääsu
+    //[Authorize(Roles = "Admin")]
     public class RealEstateController : Controller
     {
         private readonly IRealEstateServices _realEstateServices;
