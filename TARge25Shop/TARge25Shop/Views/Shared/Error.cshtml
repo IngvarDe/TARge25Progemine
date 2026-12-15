@@ -9,8 +9,11 @@
 @if (Model.ShowRequestId)
 {
     <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
+        <strong>Request ID:</strong> <code>@Model.RequestId</code> 
     </p>
+    <h4>
+        Error code: @Model.Code
+    </h4>
 }
 
 <h3>Development Mode</h3>
